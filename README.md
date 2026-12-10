@@ -41,7 +41,7 @@ Test it:
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/claude_auth_check.ts
-$DENO test extensions/models/claude_auth_check_test.ts
+$DENO test --allow-read --allow-write --allow-run --allow-env extensions/models/claude_auth_check_test.ts
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
