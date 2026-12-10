@@ -1,0 +1,22 @@
+{
+  "extension": "@puddleworks/claude-auth-check",
+  "version": "2026.12.10.1",
+  "reviewedAt": "2026-12-10T15:11:42Z",
+  "dimensions": [
+    {"id": "credentials-secrets", "verdict": "pass", "note": "Round 1, commit be116aa. No settings, vault or secret. The two credential variables are read only to name them and to strip their exact values; from auth status only loggedIn and authMethod are read (never email, orgName, orgId). Every recorded string goes through redact (exact values, sk-/gh tokens, JWT, email, Bearer/Basic, name=value, 32+ runs; path skips the long-run rule per F3). Test fixtures are built from parts."},
+    {"id": "logging-quality", "verdict": "pass", "note": "The model logs nothing, so nothing unredacted reaches a log. The one-line text is built only from redacted fields and fixed words, and names the sign-in method, auth status availability or timeout, and the live result kind."},
+    {"id": "error-handling", "verdict": "pass", "note": "Spawn failure, non-zero exit, non-JSON or missing loggedIn, and time-outs each map to a stated value (version null, signedIn unknown with authStatus unavailable or timeout, live other/timeout) and still give one item. Low CR1: the CLI's own 'Unable to connect to API. Check your internet connection' message is classed other, not network."},
+    {"id": "testing-completeness", "verdict": "pass", "note": "35 tests pass (make test). Fake claude on a temp PATH covers every AC, the auth-status assumption, auth timeout, failing --version, symlinked install, non-executable file, nvm-style path, redact must-redact and must-keep lists. Low CR4: tests leave temp dirs and orphaned sleep processes."},
+    {"id": "idempotency-resilience", "verdict": "pass", "note": "Read-only: repeated runs give the same result and write only the one result resource. Each command is bounded (4 s quick, 60 s live) and SIGKILLed at the limit with its output streams cancelled, so a grandchild holding stdout cannot hang the run (tested)."},
+    {"id": "api-contracts", "verdict": "pass", "note": "run keeps the one input live; the recipe tag reads dataName result, each.path items, line {text}, empty 'Claude Code is not installed.', and items always have text. Main workflow passes live through. contracts-check and workflow validate passed per the checks record."},
+    {"id": "resource-management", "verdict": "pass", "note": "Timers are cleared in finally, readers cancelled on abort, output capped at 64 KiB per stream. Low CR3: the kill reaches only the direct child, so its own subprocesses (the real CLI's hooks or MCP servers) can outlive a timed-out live check."},
+    {"id": "published-surface-hygiene", "verdict": "pass", "note": "Manifest publishes the model, both workflows, README, LICENSE and app definition; tests are not listed. Visibility private for the first push, as the owner's recorded choice says. Low CR2: the module doc still says 'run is a stub: replace it with the real behaviour'."},
+    {"id": "schema-strictness", "verdict": "pass", "note": "ItemSchema is typed: signedIn boolean or 'unknown', authStatus and live are enums of the spec's kinds, envCredentials an enum of the two variable names, ranAt an ISO datetime. A test parses real items through ResultSchema and checks the exact keys."},
+    {"id": "lifetime-gc", "verdict": "pass", "note": "One result resource, lifetime infinite, garbageCollection 20, as generated; small records, fine for a status check."},
+    {"id": "crud-completeness", "verdict": "na", "note": "A read-only check with one run method; it creates, updates and deletes nothing external."},
+    {"id": "preflight-checks", "verdict": "pass", "note": "PATH lookup (following symlinks, needing an execute bit) comes first; with no claude it returns no item and runs nothing, so the recipe says 'Claude Code is not installed.' (tested, including no PATH and a non-executable file)."},
+    {"id": "instance-names", "verdict": "pass", "note": "Both workflows use claude-auth-check-model, and the README gives the command that creates it."},
+    {"id": "data-access", "verdict": "pass", "note": "Writes one resource named result; reads no other model's data, so no contracts entry is needed."},
+    {"id": "version-upgrades", "verdict": "na", "note": "First publish at 2026.12.10.1; manifest and model agree; no earlier stored data to migrate."}
+  ]
+}

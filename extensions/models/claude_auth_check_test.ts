@@ -108,11 +108,31 @@ const SIGNED_IN_SUBSCRIPTION = JSON.stringify({
   orgId: "0f6e1c1e-1111-2222-3333-444455556666",
 });
 
+/** Temp folders the tests made, removed when the test module ends. */
+const TEMP_DIRS: string[] = [];
+
+/** Make a temp folder that is removed when the test module ends. */
+async function tempDir(prefix: string): Promise<string> {
+  const dir = await Deno.makeTempDir({ prefix });
+  TEMP_DIRS.push(dir);
+  return dir;
+}
+
+globalThis.addEventListener("unload", () => {
+  for (const dir of TEMP_DIRS) {
+    try {
+      Deno.removeSync(dir, { recursive: true });
+    } catch {
+      // Already gone.
+    }
+  }
+});
+
 /** Write a fake `claude` and return the PATH directory it is in. */
 async function fakeClaude(
   opts: FakeOptions,
 ): Promise<{ bin: string; dir: string }> {
-  const dir = await Deno.makeTempDir({ prefix: "fake-claude-" });
+  const dir = await tempDir("fake-claude-");
   const bin = `${dir}/bin`;
   await Deno.mkdir(bin);
   const write = async (name: string, reply: Reply | undefined) => {
@@ -279,7 +299,7 @@ Deno.test("AC1: a claude installed as a symlink is found", async () => {
 });
 
 Deno.test("AC1: the path under HOME is written with ~ and long path parts are kept", async () => {
-  const home = await Deno.makeTempDir({ prefix: "home-" });
+  const home = await tempDir("home-");
   const bin = `${home}/.nvm/versions/node/v22.11.0/bin`;
   await Deno.mkdir(bin, { recursive: true });
   const fake = await fakeClaude({});
@@ -333,7 +353,7 @@ Deno.test("AC1: the recipe runs the quick check only, and answers with each item
 // AC2 ------------------------------------------------------------------------
 
 Deno.test("AC2: no claude on PATH gives no item, so the recipe says it is not installed", async () => {
-  const empty = await Deno.makeTempDir();
+  const empty = await tempDir("empty-");
   const items = await run({ live: true }, {}, {
     env: envOf({ PATH: `${empty}:/nonexistent`, HOME }),
   });
@@ -378,13 +398,13 @@ Deno.test("AC3: with live on, an answered prompt is reported as answered", async
 Deno.test("AC3: a prompt that runs past the time limit is a timeout, and the check ends promptly", async () => {
   const started = Date.now();
   const { items } = await runWith(
-    { live: { out: "OK\n", sleep: 30 } },
+    { live: { out: "OK\n", sleep: 5 } },
     true,
     {},
     { liveTimeoutMs: 300 },
   );
   assertEquals(items[0].live, "timeout");
-  assert(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
+  assert(Date.now() - started < 2500, `took ${Date.now() - started} ms`);
 });
 
 Deno.test("AC3: a sign-in error is reported as not-signed-in", async () => {
@@ -597,7 +617,7 @@ Deno.test("assumption: auth status output that is not JSON is unknown", async ()
 
 Deno.test("a slow auth status is unknown with a timeout", async () => {
   const { items } = await runWith(
-    { auth: { out: SIGNED_IN_SUBSCRIPTION, sleep: 30 } },
+    { auth: { out: SIGNED_IN_SUBSCRIPTION, sleep: 5 } },
     false,
     {},
     { quickTimeoutMs: 300 },
