@@ -1,0 +1,18 @@
+manifestVersion: 1
+name: "@puddleworks/claude-auth-check"
+version: "2026.12.10.1"
+description: "Report whether the claude CLI is installed, its version, and whether and how it is signed in, never showing a credential, with an optional one-word live prompt."
+repository: "https://github.com/puddle-works/claude-auth-check"
+license: MIT
+visibility: private
+labels:
+  - puddlerouter-recipe
+additionalFiles:
+  - README.md
+  - LICENSE
+  - claude-auth-check.app-definition.json
+models:
+  - claude_auth_check.ts
+workflows:
+  - workflow-claude-auth-check.yaml
+  - workflow-claude-auth-check-recipe.yaml
