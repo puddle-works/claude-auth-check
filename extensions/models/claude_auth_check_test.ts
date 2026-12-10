@@ -622,3 +622,7 @@ Deno.test("items match the result schema", async () => {
     "version",
   ]);
 });
+
+Deno.test("the app has no settings, as the spec says", () => {
+  assertEquals(Object.keys(GlobalArgsSchema.shape), []);
+});
