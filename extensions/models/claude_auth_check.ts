@@ -3,7 +3,15 @@
  *
  * Report whether the claude CLI is installed, its version, and whether and how it is signed in, never showing a credential, with an optional one-word live prompt.
  *
- * Output: One item when claude is on PATH: where claude is (path), its version, whether it is signed in (true, false, or unknown when claude auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only), the live result (not-run, answered, or an error kind: timeout, not-signed-in, network, other) and a one-line text answer. No item when claude is not on PATH. No email, organisation name or id from claude auth status is recorded, and anything that looks like a token or key is removed from every recorded string.
+ * Output: One item when claude is on PATH: where claude is (path), its
+ * version, whether it is signed in (true, false, or unknown when claude auth
+ * status does not exist), how (subscription login, ANTHROPIC_API_KEY or
+ * CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only),
+ * the live result (not-run, answered, or an error kind: timeout, not-signed-
+ * in, network, other) and a one-line text answer. No item when claude is not
+ * on PATH. No email, organisation name or id from claude auth status is
+ * recorded, and anything that looks like a token or key is removed from every
+ * recorded string.
  *
  * Out of scope:
  * - Installing, updating or signing in to Claude Code
@@ -80,7 +88,15 @@ export const ItemSchema = z.object({
 export type Item = z.infer<typeof ItemSchema>;
 
 /**
- * One run's result. One item when claude is on PATH: where claude is (path), its version, whether it is signed in (true, false, or unknown when claude auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only), the live result (not-run, answered, or an error kind: timeout, not-signed-in, network, other) and a one-line text answer. No item when claude is not on PATH. No email, organisation name or id from claude auth status is recorded, and anything that looks like a token or key is removed from every recorded string.
+ * One run's result. One item when claude is on PATH: where claude is (path),
+ * its version, whether it is signed in (true, false, or unknown when claude
+ * auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or
+ * CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only),
+ * the live result (not-run, answered, or an error kind: timeout, not-signed-
+ * in, network, other) and a one-line text answer. No item when claude is not
+ * on PATH. No email, organisation name or id from claude auth status is
+ * recorded, and anything that looks like a token or key is removed from every
+ * recorded string.
  */
 export const ResultSchema = z.object({
   args: RunArgsSchema,
@@ -419,7 +435,15 @@ export const model = {
   resources: {
     result: {
       description:
-        "One item when claude is on PATH: where claude is (path), its version, whether it is signed in (true, false, or unknown when claude auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only), the live result (not-run, answered, or an error kind: timeout, not-signed-in, network, other) and a one-line text answer. No item when claude is not on PATH. No email, organisation name or id from claude auth status is recorded, and anything that looks like a token or key is removed from every recorded string.",
+        "One item when claude is on PATH: where claude is (path), its version, " +
+        "whether it is signed in (true, false, or unknown when claude auth " +
+        "status does not exist), how (subscription login, ANTHROPIC_API_KEY or " +
+        "CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names " +
+        "only), the live result (not-run, answered, or an error kind: timeout, " +
+        "not-signed-in, network, other) and a one-line text answer. No item " +
+        "when claude is not on PATH. No email, organisation name or id from " +
+        "claude auth status is recorded, and anything that looks like a token " +
+        "or key is removed from every recorded string.",
       schema: ResultSchema,
       lifetime: "infinite" as const,
       garbageCollection: 20,
