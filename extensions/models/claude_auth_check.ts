@@ -19,9 +19,7 @@
 import { z } from "npm:zod@4";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
-export const GlobalArgsSchema = z.object({
-
-});
+export const GlobalArgsSchema = z.object({});
 /** The settings, as the run method receives them. */
 export type GlobalArgs = z.infer<typeof GlobalArgsSchema>;
 
@@ -41,12 +39,19 @@ export const LIVE_TIMEOUT_MS = 60_000;
 /** The prompt the live check sends. */
 export const LIVE_PROMPT = "Reply with the single word OK.";
 /** The environment variables a credential can come from. Only their names are recorded. */
-export const CREDENTIAL_VARIABLES = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"] as const;
+export const CREDENTIAL_VARIABLES = [
+  "ANTHROPIC_API_KEY",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+] as const;
 
 /** What one run finds out about the claude CLI. */
 export const ItemSchema = z.object({
-  path: z.string().describe("Where claude is on PATH, with the home folder written ~"),
-  version: z.string().nullable().describe("The version claude --version reports, or null"),
+  path: z.string().describe(
+    "Where claude is on PATH, with the home folder written ~",
+  ),
+  version: z.string().nullable().describe(
+    "The version claude --version reports, or null",
+  ),
   signedIn: z.union([z.boolean(), z.literal("unknown")]).describe(
     "Whether claude auth status says it is signed in; unknown when that can't be told",
   ),
@@ -59,7 +64,14 @@ export const ItemSchema = z.object({
   envCredentials: z.array(z.enum(CREDENTIAL_VARIABLES)).describe(
     "Which credential variables are set, by name only",
   ),
-  live: z.enum(["not-run", "answered", "timeout", "not-signed-in", "network", "other"]).describe(
+  live: z.enum([
+    "not-run",
+    "answered",
+    "timeout",
+    "not-signed-in",
+    "network",
+    "other",
+  ]).describe(
     "The live check: not run, answered, or the kind of error",
   ),
   text: z.string().describe("The answer in one line"),
@@ -118,7 +130,11 @@ const LONG_RUN = /[A-Za-z0-9_\-+/=.]{32,}/g;
  * addresses and, unless `longRuns` is false, any run of 32 or more token
  * characters.
  */
-export function redact(text: string, secrets: string[], longRuns = true): string {
+export function redact(
+  text: string,
+  secrets: string[],
+  longRuns = true,
+): string {
   let out = text;
   for (const secret of secrets) {
     if (secret.length >= 6) out = out.split(secret).join(REDACTED);
@@ -139,7 +155,10 @@ interface Exec {
 
 const MAX_OUTPUT = 64 * 1024;
 
-async function readAll(stream: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<string> {
+async function readAll(
+  stream: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+): Promise<string> {
   const reader = stream.getReader();
   const cancel = () => reader.cancel().catch(() => {});
   signal.addEventListener("abort", cancel, { once: true });
@@ -173,7 +192,12 @@ async function readAll(stream: ReadableStream<Uint8Array>, signal: AbortSignal):
  * limit the command is killed and its output streams are cancelled, so a
  * child process that still holds them open can't keep the check waiting.
  */
-async function exec(path: string, args: string[], timeoutMs: number, stdin?: string): Promise<Exec> {
+async function exec(
+  path: string,
+  args: string[],
+  timeoutMs: number,
+  stdin?: string,
+): Promise<Exec> {
   let child: Deno.ChildProcess;
   try {
     // swamp-quality-ignore deno-command
@@ -221,7 +245,9 @@ async function findClaude(path: string | undefined): Promise<string | null> {
     const candidate = `${dir.replace(/\/+$/, "")}/claude`;
     try {
       const info = await Deno.stat(candidate);
-      if (info.isFile && info.mode !== null && (info.mode & 0o111) !== 0) return candidate;
+      if (info.isFile && info.mode !== null && (info.mode & 0o111) !== 0) {
+        return candidate;
+      }
     } catch {
       // Not there, or not readable: try the next folder.
     }
@@ -235,8 +261,10 @@ const METHODS: Record<string, string> = {
   "oauth_token": "CLAUDE_CODE_OAUTH_TOKEN",
 };
 
-const NOT_SIGNED_IN = /not logged in|\/login|invalid api key|invalid x-api-key|authenticat|unauthori[sz]ed|\b401\b|\b403\b|oauth token has expired|credit balance/i;
-const NETWORK = /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|getaddrinfo/i;
+const NOT_SIGNED_IN =
+  /not logged in|\/login|invalid api key|invalid x-api-key|authenticat|unauthori[sz]ed|\b401\b|\b403\b|oauth token has expired|credit balance/i;
+const NETWORK =
+  /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|getaddrinfo/i;
 
 /** The kind of answer the live prompt got. */
 function classifyLive(result: Exec): Item["live"] {
@@ -249,8 +277,13 @@ function classifyLive(result: Exec): Item["live"] {
 }
 
 /** Sign-in as claude auth status --json tells it: only loggedIn and authMethod are read. */
-function readAuth(result: Exec, secrets: string[]): Pick<Item, "signedIn" | "authStatus" | "method"> {
-  if (result.timedOut) return { signedIn: "unknown", authStatus: "timeout", method: null };
+function readAuth(
+  result: Exec,
+  secrets: string[],
+): Pick<Item, "signedIn" | "authStatus" | "method"> {
+  if (result.timedOut) {
+    return { signedIn: "unknown", authStatus: "timeout", method: null };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(result.stdout);
@@ -261,9 +294,12 @@ function readAuth(result: Exec, secrets: string[]): Pick<Item, "signedIn" | "aut
   if (typeof status?.loggedIn !== "boolean") {
     return { signedIn: "unknown", authStatus: "unavailable", method: null };
   }
-  if (!status.loggedIn) return { signedIn: false, authStatus: "ok", method: null };
+  if (!status.loggedIn) {
+    return { signedIn: false, authStatus: "ok", method: null };
+  }
   const raw = typeof status.authMethod === "string" ? status.authMethod : "";
-  const method = METHODS[raw] ?? (raw ? redact(raw, secrets).slice(0, 80) : null);
+  const method = METHODS[raw] ??
+    (raw ? redact(raw, secrets).slice(0, 80) : null);
   return { signedIn: true, authStatus: "ok", method };
 }
 
@@ -278,7 +314,9 @@ const LIVE_WORDS: Record<Item["live"], string> = {
 
 /** The one-line answer, made only of fields that are already redacted and fixed words. */
 function describe(item: Omit<Item, "text">): string {
-  const version = item.version === null ? "Claude Code (version unknown)" : `Claude Code ${item.version}`;
+  const version = item.version === null
+    ? "Claude Code (version unknown)"
+    : `Claude Code ${item.version}`;
   const signIn = item.signedIn === true
     ? `signed in by ${item.method ?? "an unknown method"}`
     : item.signedIn === false
@@ -289,7 +327,9 @@ function describe(item: Omit<Item, "text">): string {
   const env = item.envCredentials.length
     ? `; credentials in the environment: ${item.envCredentials.join(", ")}`
     : "";
-  return `${version} at ${item.path}: ${signIn}${env}; ${LIVE_WORDS[item.live]}.`;
+  return `${version} at ${item.path}: ${signIn}${env}; ${
+    LIVE_WORDS[item.live]
+  }.`;
 }
 
 /**
@@ -299,33 +339,56 @@ function describe(item: Omit<Item, "text">): string {
  * is true, one `claude -p` prompt that saves no session. Changes nothing.
  * Returns no item when claude is not on PATH.
  */
-export async function run(args: RunArgs, _settings: GlobalArgs, deps: RunDeps = {}): Promise<Item[]> {
+export async function run(
+  args: RunArgs,
+  _settings: GlobalArgs,
+  deps: RunDeps = {},
+): Promise<Item[]> {
   const env = deps.env ?? ((name: string) => Deno.env.get(name));
   const quick = deps.quickTimeoutMs ?? QUICK_TIMEOUT_MS;
   const claude = await findClaude(env("PATH"));
   if (claude === null) return [];
 
-  const secrets = CREDENTIAL_VARIABLES.map((name) => env(name) ?? "").filter((v) => v !== "");
-  const envCredentials = CREDENTIAL_VARIABLES.filter((name) => (env(name) ?? "") !== "");
+  const secrets = CREDENTIAL_VARIABLES.map((name) => env(name) ?? "").filter((
+    v,
+  ) => v !== "");
+  const envCredentials = CREDENTIAL_VARIABLES.filter((name) =>
+    (env(name) ?? "") !== ""
+  );
 
   const home = (env("HOME") ?? "").replace(/\/+$/, "");
-  const shown = home && claude.startsWith(`${home}/`) ? `~${claude.slice(home.length)}` : claude;
+  const shown = home && claude.startsWith(`${home}/`)
+    ? `~${claude.slice(home.length)}`
+    : claude;
   const path = redact(shown, secrets, false);
 
   const versionRun = await exec(claude, ["--version"], quick);
-  const firstLine = versionRun.code === 0 ? versionRun.stdout.split("\n")[0].trim() : "";
+  const firstLine = versionRun.code === 0
+    ? versionRun.stdout.split("\n")[0].trim()
+    : "";
   const version = firstLine === ""
     ? null
-    : (firstLine.match(/^\d+(?:\.\d+)+/)?.[0] ?? redact(firstLine, secrets).slice(0, 80));
+    : (firstLine.match(/^\d+(?:\.\d+)+/)?.[0] ??
+      redact(firstLine, secrets).slice(0, 80));
 
-  const auth = readAuth(await exec(claude, ["auth", "status", "--json"], quick), secrets);
+  const auth = readAuth(
+    await exec(claude, ["auth", "status", "--json"], quick),
+    secrets,
+  );
 
   let live: Item["live"] = "not-run";
   if (args.live) {
     live = classifyLive(
       await exec(
         claude,
-        ["-p", "--no-session-persistence", "--tools", "", "--output-format", "text"],
+        [
+          "-p",
+          "--no-session-persistence",
+          "--tools",
+          "",
+          "--output-format",
+          "text",
+        ],
         deps.liveTimeoutMs ?? LIVE_TIMEOUT_MS,
         LIVE_PROMPT,
       ),
