@@ -1,0 +1,49 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "claude-auth-check",
+  "title": "Headless Claude Code auth and runner check",
+  "specification": {
+    "purpose": "Report whether the claude CLI is installed, its version, and whether and how it is signed in, never showing a credential, with an optional one-word live prompt.",
+    "inputs": [
+      {
+        "name": "live",
+        "type": "boolean",
+        "description": "Also send one prompt asking for a single word, with a 60 second timeout, and report whether it was answered or the kind of error. Off by default.",
+        "required": false,
+        "default": false
+      }
+    ],
+    "output": "One item when claude is on PATH: where claude is (path), its version, whether it is signed in (true, false, or unknown when claude auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only), the live result (not-run, answered, or an error kind: timeout, not-signed-in, network, other) and a one-line text answer. No item when claude is not on PATH. No email, organisation name or id from claude auth status is recorded, and anything that looks like a token or key is removed from every recorded string.",
+    "outOfScope": [
+      "Installing, updating or signing in to Claude Code",
+      "Changing credentials, environment variables or Claude Code settings",
+      "Other agent CLIs (Codex, Amp)"
+    ],
+    "settings": [],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "is claude code signed in",
+          "answer": "Whether claude is on PATH, its version, and whether it is signed in and by which method (named, never shown)."
+        },
+        {
+          "phrase": "check claude auth",
+          "answer": "The same."
+        }
+      ],
+      "pieces": [],
+      "whenEmpty": "Claude Code is not installed."
+    },
+    "recordedBy": "Mark Ellens",
+    "recordedAt": "2026-11-30T15:45:11.400Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/f28260c6-7b9a-43d9-b315-8b7a0c31f136",
+    "version": 1,
+    "specHash": "0cd55b9a164216538d420cb7a44ca6f221f61ba14e649c76d64d93232ed394fb"
+  }
+}

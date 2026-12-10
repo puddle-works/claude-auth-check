@@ -1,0 +1,30 @@
+id: 98a3ffb1-48a8-454c-a8de-2a2f217a5795
+name: "@puddleworks/claude-auth-check-recipe"
+description: "Answer the phrases agreed for claude-auth-check."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"claude-auth-check","extension":"@puddleworks/claude-auth-check","pattern":"^(?:is claude code signed in|check claude auth)(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"Claude Code is not installed.","source":{"url":"http://127.0.0.1:3002/requests/f28260c6-7b9a-43d9-b315-8b7a0c31f136","version":1}}'
+
+inputs:
+  type: object
+  properties: {}
+  required: []
+
+jobs:
+  - name: main
+    description: "Run claude-auth-check once for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One item when claude is on PATH: where claude is (path), its version, whether it is signed in (true, false, or unknown when claude auth status does not exist), how (subscription login, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN), which of those two variables are set (names only), the live result (not-run, answered, or an error kind: timeout, not-signed-in, network, other) and a one-line text answer. No item when claude is not on PATH. No email, organisation name or id from claude auth status is recorded, and anything that looks like a token or key is removed from every recorded string."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: claude-auth-check-model
+          methodName: run
+          inputs: {}

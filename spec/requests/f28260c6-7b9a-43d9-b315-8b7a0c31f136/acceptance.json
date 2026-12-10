@@ -1,0 +1,40 @@
+{
+  "criteria": [
+    {"id": "AC1", "tests": [
+      "AC1: reports installed, version and subscription sign-in without running a prompt",
+      "AC1: an API key from the environment is named, never shown",
+      "AC1: an OAuth token from the environment is named, never shown",
+      "AC1: signed out is reported as signed out",
+      "AC1: a claude installed as a symlink is found",
+      "AC1: the path under HOME is written with ~ and long path parts are kept",
+      "AC1: the recipe runs the quick check only, and answers with each item's text"
+    ]},
+    {"id": "AC2", "tests": [
+      "AC2: no claude on PATH gives no item, so the recipe says it is not installed",
+      "AC2: a claude file without the execute bit is not taken as installed",
+      "AC2: no PATH at all gives no item"
+    ]},
+    {"id": "AC3", "tests": [
+      "AC3: with live on, an answered prompt is reported as answered",
+      "AC3: a prompt that runs past the time limit is a timeout, and the check ends promptly",
+      "AC3: a sign-in error is reported as not-signed-in",
+      "AC3: a network error is reported as network",
+      "AC3: any other failure is reported as other",
+      "AC3: an empty answer is not counted as answered",
+      "AC3: the live time limit defaults to 60 seconds"
+    ]},
+    {"id": "AC4", "tests": [
+      "AC4: no recorded output holds a token, key or email the fake CLI prints",
+      "AC4: a version line that is not a version is recorded redacted",
+      "AC4: redact removes what looks like a credential",
+      "AC4: redact keeps what is not a credential",
+      "AC1: an API key from the environment is named, never shown",
+      "AC1: an OAuth token from the environment is named, never shown"
+    ]},
+    {"id": "AC5", "tests": [
+      "AC5: it runs only the read commands and changes no file",
+      "AC5: the code sets no environment variable and writes no file",
+      "AC1: reports installed, version and subscription sign-in without running a prompt"
+    ]}
+  ]
+}

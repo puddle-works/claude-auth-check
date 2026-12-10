@@ -1,0 +1,7 @@
+{
+  "apiVersion": "puddleworks.dev/app-definition/v1",
+  "kind": "AppDefinition",
+  "extension": "@puddleworks/claude-auth-check",
+  "workflow": "@puddleworks/claude-auth-check",
+  "settings": []
+}

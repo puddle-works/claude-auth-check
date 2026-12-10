@@ -1,0 +1,94 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "f28260c6-7b9a-43d9-b315-8b7a0c31f136",
+    "title": "Headless Claude Code auth and runner check",
+    "initialDescription": "Check the Claude CLI version and authentication without revealing secrets.\n\nDredge found this in 3 agent sessions (Amp) and suggests a behavior named @puddleworks/claude-auth-check. Scores out of 10: swampability 7, fun 4.3, enterprisiness 5.3. All verify the local CLI can authenticate..\n\nAmp (3):\n- https://ampcode.com/threads/T-01a209d2-5b66-7217-bed5-d7c87f18ea74\n- https://ampcode.com/threads/T-01a20809-52b8-77e0-b648-5b6c06a507de\n- https://ampcode.com/threads/T-01a1c65b-82f6-7743-9d67-c5facb02218d",
+    "currentProcess": "Done by hand in Amp sessions today. Commands seen:\n- echo 'Reply with the single word OK.' | timeout 90 claude -p --model sonnet --tools \"\" --output-format text 2>&1 | head -3\n- echo 'Reply with the single word OK.' | HOME=/tmp/cchome timeout 90 claude -p --model sonnet --tools \"\" --output-format text 2>&1 | head -3\n- ls ~/.claude/.credentials.json 2>&1 | sed 's/.*\\///'; echo 'Reply with the single word OK.' | env -u CLAUDE_CODE_OAUTH_TOKEN timeout 90 claude -p --model sonnet --tools \"\" --output-format text 2>&1 | head -3\n- command -v claude && claude --version\n- npm install -g @anthropic-ai/claude-code\n- timeout 90 claude -p \"Reply with exactly: pong\" --output-format json\n- timeout 90 env -u CLAUDE_CODE_OAUTH_TOKEN claude -p \"Reply with exactly: pong\" --output-format json\n- which claude; claude --version; claude auth status 2>&1 | sed -E 's/(token|key)[^ ]*[[:space:]]*[:=][[:space:]]*[^ ]+/\\1: <REDACTED>/Ig'; env | grep -c '^ANTHROPIC_API_KEY=' ; security find-generic-password -s \"Claude Code-credentials\" >/dev/null 2>&1 && echo \"keychain credential present\"\n- which swamp; swamp --version\n- git clone https://ampcode.com/@puddleworks/Badassnotes ~/dev/Badassnotes",
+    "url": "http://127.0.0.1:3002/requests/f28260c6-7b9a-43d9-b315-8b7a0c31f136"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "Before running Claude Code headless in a runner or orb, I check by hand that the claude CLI is installed, which version it is, and that it is signed in, using claude --version, claude auth status and a tiny claude -p prompt, while taking care not to print a token. Each check is retyped every time.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/claude-auth-check, that reports whether the claude CLI is on PATH, its version, whether it is signed in and how (subscription login or an API key or OAuth token from the environment, named but never shown), and, when asked, whether a one-word prompt actually gets an answer. A recipe answers \"is claude code signed in\" without calling a model.",
+    "scope": {
+      "in": [
+        "Finding claude on PATH and reading claude --version",
+        "Reading claude auth status, and which of ANTHROPIC_API_KEY and CLAUDE_CODE_OAUTH_TOKEN are set (names only)",
+        "An optional live check, off by default: one prompt asking for a single word, with a 60 second timeout, reporting answered or the error kind",
+        "Removing anything that looks like a token or key from every output it records"
+      ],
+      "out": [
+        "Installing, updating or signing in to Claude Code",
+        "Changing credentials, environment variables or Claude Code settings",
+        "Other agent CLIs (Codex, Amp)"
+      ]
+    },
+    "constraints": [
+      "Never records or shows a token, key or credential value",
+      "Read-only: changes nothing on the machine",
+      "The recipe runs only the quick checks, never the live prompt"
+    ],
+    "assumptions": [
+      "claude auth status exists in the installed CLI; when it does not, that is reported, not treated as signed out"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"is claude code signed in\", it answers whether claude is installed, its version, and whether and how it is signed in, without running a prompt"
+      },
+      {
+        "id": "AC2",
+        "text": "When claude is not on PATH, the answer is \"Claude Code is not installed.\""
+      },
+      {
+        "id": "AC3",
+        "text": "With the live check on, it reports whether a one-word prompt was answered, or the kind of error, within 60 seconds"
+      },
+      {
+        "id": "AC4",
+        "text": "No recorded output contains a token or key value, checked with a fake CLI that prints one"
+      },
+      {
+        "id": "AC5",
+        "text": "It changes no file, setting or credential"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "is claude code signed in",
+          "answer": "Whether claude is on PATH, its version, and whether it is signed in and by which method (named, never shown)."
+        },
+        {
+          "phrase": "check claude auth",
+          "answer": "The same."
+        }
+      ],
+      "pieces": [],
+      "whenEmpty": "Claude Code is not installed.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "Mark Ellens",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T15:45:11.400Z",
+    "specHash": "0cd55b9a164216538d420cb7a44ca6f221f61ba14e649c76d64d93232ed394fb"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "Mark Ellens",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-10T13:14:01.104Z"
+}
