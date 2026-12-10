@@ -1,0 +1,6 @@
+id: 48540b01-b586-4bb8-8f7a-1fbb50ede0b9
+name: default
+type: local_encryption
+config:
+  auto_generate: true
+createdAt: '2026-12-10T14:33:01.505Z'
