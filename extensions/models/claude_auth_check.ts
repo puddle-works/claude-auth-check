@@ -478,6 +478,15 @@ export const model = {
   type: "@puddleworks/claude-auth-check",
   version: "2026.12.23.1",
   globalArguments: GlobalArgsSchema,
+  // Moves existing instances' typeVersion along; the model has no settings.
+  upgrades: [
+    {
+      toVersion: "2026.12.23.1",
+      description:
+        "claude no longer gets swamp's sign-in secrets (CAC-FIX a); no settings changed",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   resources: {
     result: {
       description:

@@ -42,6 +42,8 @@ because `claude` should get none of the secrets under any answer.
 
 ## Consequences
 
+- The model gains a no-op `upgrades` entry to 2026.12.23.1, so existing
+  instances move to the new version; it has no settings to change.
 - Claude Code, its hooks and its MCP servers no longer see swamp's sign-in.
 - The environment is read with `Deno.env.toObject()`, which needs permission to
   read every variable, as swamp's extension runner gives.

@@ -810,3 +810,10 @@ Deno.test("the version is newer than the published 2026.12.10.1", async () => {
   assertEquals(model.version, manifest.version);
   assert(manifest.version > "2026.12.10.1", manifest.version);
 });
+
+Deno.test("existing instances upgrade to this version, with no settings changed", () => {
+  const last = model.upgrades.at(-1)!;
+  assertEquals(last.toVersion, model.version);
+  const old = { kept: true };
+  assertEquals(last.upgradeAttributes(old), { kept: true });
+});
