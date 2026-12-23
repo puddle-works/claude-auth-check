@@ -1,6 +1,6 @@
 manifestVersion: 1
 name: "@puddleworks/claude-auth-check"
-version: "2026.12.10.1"
+version: "2026.12.23.1"
 description: "Report whether the claude CLI is installed, its version, and whether and how it is signed in, never showing a credential, with an optional one-word live prompt."
 repository: "https://github.com/puddle-works/claude-auth-check"
 license: MIT

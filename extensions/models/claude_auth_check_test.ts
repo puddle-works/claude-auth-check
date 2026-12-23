@@ -57,6 +57,8 @@ Deno.test("run writes one result resource with the arguments it ran with", async
   const out = await model.methods.run.execute(args, {
     globalArgs: SETTINGS,
     writeResource: (specName, name, data) => {
+      // swamp keeps `latest` for a data item's newest version.
+      if (name === "latest") throw new Error("the name latest is swamp's own");
       writes.push({ specName, data });
       return Promise.resolve({ name });
     },
@@ -78,7 +80,14 @@ Deno.test("run writes one result resource with the arguments it ran with", async
 
 import { assert, assertFalse, assertMatch } from "jsr:@std/assert@1.0.19";
 import { parse as parseYaml } from "jsr:@std/yaml@1.0.12";
-import { type Item, redact, run } from "./claude_auth_check.ts";
+import {
+  claudeEnv,
+  type Item,
+  redact,
+  run,
+  SIGN_IN_FOLDERS,
+  SWAMP_SIGN_IN_SECRETS,
+} from "./claude_auth_check.ts";
 
 /** What one call of the fake prints, keyed by the command it answers. */
 interface Reply {
@@ -135,6 +144,8 @@ async function fakeClaude(
   const dir = await tempDir("fake-claude-");
   const bin = `${dir}/bin`;
   await Deno.mkdir(bin);
+  // What the fake records of its own calls; not part of what it answers.
+  await Deno.mkdir(`${dir}/rec`);
   const write = async (name: string, reply: Reply | undefined) => {
     if (!reply) return;
     if (reply.out !== undefined) {
@@ -154,6 +165,12 @@ async function fakeClaude(
   const script = `#!/bin/sh
 D='${dir}'
 echo "$*" >> "$D/args.log"
+N=$(cat "$D/rec/calls" 2>/dev/null || echo 0)
+# Names only, never values: lines that don't start "export " are parts of a value.
+export -p | while IFS= read -r l; do
+  case $l in "export "*) n=\${l#export }; echo "\${n%%=*}" ;; esac
+done > "$D/rec/env.$N.log"
+echo $((N + 1)) > "$D/rec/calls"
 case "$1" in
   --version) K=version ;;
   auth) K=auth ;;
@@ -543,7 +560,7 @@ async function snapshot(dir: string): Promise<string> {
   const walk = async (d: string) => {
     for await (const e of Deno.readDir(d)) {
       const p = `${d}/${e.name}`;
-      if (e.name === "args.log") continue;
+      if (e.name === "args.log" || e.name === "rec") continue;
       if (e.isDirectory) await walk(p);
       else if (e.isSymlink) lines.push(`${p} -> ${await Deno.readLink(p)}`);
       else lines.push(`${p} ${await Deno.readTextFile(p)}`);
@@ -659,4 +676,137 @@ Deno.test("items match the result schema", async () => {
 
 Deno.test("the app has no settings, as the spec says", () => {
   assertEquals(Object.keys(GlobalArgsSchema.shape), []);
+});
+
+// CAC-FIX a (Y136): claude never gets swamp's sign-in ----------------------
+
+/** Canary values, made from parts: nothing real is read or sent. */
+const swampCanary = (k: string) =>
+  ["cnry136", k.toLowerCase().replaceAll("_", "")].join("");
+
+/** The names one call of the fake was started with: it records names only. */
+async function envNames(dir: string, call: number): Promise<string[]> {
+  return (await Deno.readTextFile(`${dir}/rec/env.${call}.log`)).split("\n")
+    .filter((n) => n !== "");
+}
+
+Deno.test("CAC-FIX a: the swamp sign-in secrets and the folders it keeps are pinned", () => {
+  assertEquals([...SWAMP_SIGN_IN_SECRETS], [
+    "SWAMP_API_KEY",
+    "SWAMP_API_KEY_FILE",
+    "SWAMP_SIGNIN_TOKEN",
+  ]);
+  assertEquals([...SIGN_IN_FOLDERS], [
+    "SWAMP_CONFIG_DIR",
+    "SWAMP_HOME",
+    "XDG_CONFIG_HOME",
+  ]);
+});
+
+Deno.test("CAC-FIX a: claude's environment is the caller's without swamp's secrets, folders and claude's own sign-in kept", () => {
+  const caller: Record<string, string> = {
+    PATH: "/bin",
+    HOME,
+    ANTHROPIC_API_KEY: "a1",
+    CLAUDE_CODE_OAUTH_TOKEN: "a2",
+    CLAUDE_CONFIG_DIR: "/c",
+    OTHER: "o",
+    ...Object.fromEntries(
+      SWAMP_SIGN_IN_SECRETS.map((k) => [k, swampCanary(k)]),
+    ),
+    ...Object.fromEntries(SIGN_IN_FOLDERS.map((k) => [k, `/f/${k}`])),
+  };
+  const before = { ...caller };
+  const env = claudeEnv(caller);
+  for (const k of SWAMP_SIGN_IN_SECRETS) assertFalse(k in env, k);
+  const kept = Object.keys(caller).filter((k) =>
+    !SWAMP_SIGN_IN_SECRETS.includes(k)
+  );
+  assertEquals(Object.keys(env).sort(), kept.sort());
+  for (const k of kept) assertEquals(env[k], caller[k], k);
+  assertEquals(caller, before, "the caller's environment isn't changed");
+});
+
+Deno.test("CAC-FIX a: every claude call, quick and live, starts without swamp's secrets and with the rest", async () => {
+  const fake = await fakeClaude({});
+  const caller: Record<string, string> = {
+    // Only the fake's folder and the shell's own: the fake is the only claude.
+    PATH: `${fake.bin}:/usr/bin:/bin`,
+    HOME,
+    ANTHROPIC_API_KEY: fixture("sk", "-ant-", "c".repeat(30)),
+    OTHER_SETTING: "kept",
+    ...Object.fromEntries(
+      SWAMP_SIGN_IN_SECRETS.map((k) => [k, swampCanary(k)]),
+    ),
+    ...Object.fromEntries(SIGN_IN_FOLDERS.map((k) => [k, `/f/${k}`])),
+  };
+  const items = await run({ live: true }, {}, {
+    env: envOf(caller),
+    environment: () => ({ ...caller }),
+  });
+  assertEquals(items.length, 1);
+  assertEquals(await argsLog(fake.dir), [
+    "--version",
+    "auth status --json",
+    "-p --no-session-persistence --tools  --output-format text",
+  ]);
+  for (const call of [0, 1, 2]) {
+    const got = await envNames(fake.dir, call);
+    assert(got.length > 0, `${call} recorded no names`);
+    for (const k of SWAMP_SIGN_IN_SECRETS) {
+      assertFalse(got.includes(k), `${call} ${k}`);
+    }
+    for (
+      const k of [
+        "PATH",
+        "HOME",
+        "ANTHROPIC_API_KEY",
+        "OTHER_SETTING",
+        ...SIGN_IN_FOLDERS,
+      ]
+    ) {
+      assert(got.includes(k), `${call} ${k}`);
+    }
+  }
+});
+
+Deno.test("CAC-FIX a: a swamp secret value claude prints is never recorded", async () => {
+  const caller: Record<string, string> = {
+    HOME,
+    ...Object.fromEntries(
+      SWAMP_SIGN_IN_SECRETS.map((k) => [k, swampCanary(k)]),
+    ),
+  };
+  const said = SWAMP_SIGN_IN_SECRETS.map(swampCanary).join(" ");
+  const fake = await fakeClaude({
+    version: { out: `build ${said}\n` },
+    live: { err: `failed ${said}\n`, code: 1 },
+  });
+  caller.PATH = `${fake.bin}:/usr/bin:/bin`;
+  const items = await run({ live: true }, {}, {
+    env: envOf(caller),
+    environment: () => ({ ...caller }),
+  });
+  const all = JSON.stringify(items);
+  for (const v of SWAMP_SIGN_IN_SECRETS.map(swampCanary)) {
+    assertFalse(all.includes(v), `${v} recorded: ${all}`);
+  }
+  assert(all.includes("<redacted>"), all);
+});
+
+Deno.test("CAC-FIX a: claude is started in one place, with an emptied environment", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./claude_auth_check.ts", import.meta.url),
+  );
+  assertEquals(source.match(/new\s+Deno\.Command\b/g)?.length, 1);
+  assertEquals(source.match(/Deno\.run\b/g), null);
+  assertMatch(source, /clearEnv: true/);
+});
+
+Deno.test("the version is newer than the published 2026.12.10.1", async () => {
+  const manifest = parseYaml(
+    await Deno.readTextFile(new URL("../../manifest.yaml", import.meta.url)),
+  ) as { version: string };
+  assertEquals(model.version, manifest.version);
+  assert(manifest.version > "2026.12.10.1", manifest.version);
 });
