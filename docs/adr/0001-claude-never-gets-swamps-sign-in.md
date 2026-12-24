@@ -38,9 +38,12 @@ because `claude` should get none of the secrets under any answer.
   to remove, not a list to keep, so a variable Claude Code needs that this
   extension doesn't know about still reaches it.
 - swamp's secret values join the credential variables' values that `redact`
-  removes from every recorded string, in case `claude` prints one. Values are
-  removed longest first, so one that holds another goes whole, and each also as
-  JSON writes it, escaped (F3).
+  removes from every recorded string, in case `claude` prints one. Every place a
+  value appears, plain and as JSON writes it escaped (F3), is marked first and
+  the marks are replaced once, so values that hold, overlap or touch one another
+  go as one stretch with no tail left (F5). The pattern for a named value such
+  as `token=` reads at most 64 characters around the name, so a long line takes
+  linear time (F8).
 - The tests use a stand-in `claude` that records the names of the variables it
   was started with, never their values, on a PATH whose only `claude` is the
   stand-in. Canary values only; nothing calls a provider.
@@ -54,9 +57,9 @@ because `claude` should get none of the secrets under any answer.
   - A stored `swamp auth login` keeps its sign-in in a file under the home
     folder. `HOME` is kept, so anything Claude Code runs can still read it.
   - `redact` removes only whole values, plain or JSON-escaped. Part of a value,
-    another spelling of it, a value shorter than 6 characters, or a key read
-    from the file `SWAMP_API_KEY_FILE` names can still reach the result if
-    Claude Code prints it.
+    another spelling of it (such as `\/` for `/`, or a `\u` escape), a value
+    shorter than 6 characters, or a key read from the file `SWAMP_API_KEY_FILE`
+    names can still reach the result if Claude Code prints it.
 - The environment is read with `Deno.env.toObject()`, which needs permission to
   read every variable, as swamp's extension runner gives.
 - Other tokens in the environment that aren't swamp's sign-in, such as a

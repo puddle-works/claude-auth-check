@@ -173,9 +173,13 @@ const CREDENTIAL_SHAPES: RegExp[] = [
 /** Bearer and Basic credentials: the scheme stays, the value goes. */
 const AUTH_SCHEME = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 
-/** A name that says token, key, secret or password, then a value: the name stays, the value goes. */
+/**
+ * A name that says token, key, secret or password, then a value: the name
+ * stays, the value goes. Each run around the name is at most 64 characters,
+ * so a long line is read in linear time, not quadratic (F8).
+ */
 const NAMED_VALUE =
-  /\b([A-Za-z0-9_-]*(?:token|key|secret|passw(?:or)?d)[A-Za-z0-9_-]*\s*["']?\s*[:=]\s*["']?)[^\s"',;]+/gi;
+  /\b([A-Za-z0-9_-]{0,64}(?:token|key|secret|passw(?:or)?d)[A-Za-z0-9_-]{0,64}\s{0,64}["']?\s{0,64}[:=]\s{0,64}["']?)[^\s"',;]+/gi;
 
 /** Any long unbroken run of token characters. Not applied to paths. */
 const LONG_RUN = /[A-Za-z0-9_\-+/=.]{32,}/g;
@@ -183,7 +187,8 @@ const LONG_RUN = /[A-Za-z0-9_\-+/=.]{32,}/g;
 /**
  * Remove whatever looks like a credential from text: the exact values given
  * (the credential variables' and swamp's secrets' values, 6 characters or
- * more, longest first, each plain and JSON-escaped), known key and token shapes, the value
+ * more, each plain and JSON-escaped, every place they appear, removed as one
+ * stretch where they overlap or touch), known key and token shapes, the value
  * of a Bearer or Basic header or after a name like token or key, email
  * addresses and, unless `longRuns` is false, any run of 32 or more token
  * characters.
@@ -193,14 +198,32 @@ export function redact(
   secrets: string[],
   longRuns = true,
 ): string {
-  let out = text;
-  // Longest first, so a value that holds another is removed whole; each also
-  // as JSON writes it, escaped (F3).
+  // Every place each value appears, plain and as JSON writes it escaped (F3),
+  // is marked first and the marks replaced once, so values that hold,
+  // overlap or touch one another go as one stretch, with no tail left (F5).
   const forms = secrets.filter((s) => s.length >= 6).flatMap((s) => {
     const escaped = JSON.stringify(s).slice(1, -1);
     return escaped === s ? [s] : [s, escaped];
-  }).sort((a, b) => b.length - a.length);
-  for (const form of forms) out = out.split(form).join(REDACTED);
+  });
+  const mark = new Uint8Array(text.length);
+  for (const form of forms) {
+    for (
+      let at = text.indexOf(form);
+      at >= 0;
+      at = text.indexOf(form, at + 1)
+    ) {
+      mark.fill(1, at, at + form.length);
+    }
+  }
+  const parts: string[] = [];
+  let from = 0;
+  for (let at = mark.indexOf(1); at >= 0; at = mark.indexOf(1, from)) {
+    parts.push(text.slice(from, at), REDACTED);
+    const end = mark.indexOf(0, at);
+    from = end < 0 ? text.length : end;
+  }
+  parts.push(text.slice(from));
+  let out = parts.join("");
   for (const shape of CREDENTIAL_SHAPES) out = out.replace(shape, REDACTED);
   out = out.replace(AUTH_SCHEME, `$1 ${REDACTED}`);
   out = out.replace(NAMED_VALUE, `$1${REDACTED}`);

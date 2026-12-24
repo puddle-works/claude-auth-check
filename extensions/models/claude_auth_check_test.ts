@@ -862,3 +862,40 @@ Deno.test("F4: with no environment given, run reads the real process environment
     }
   }
 });
+
+Deno.test("F5: secrets that overlap or touch, printed back to back, leave no tail", () => {
+  const a = fixture("cnry", "136", "head");
+  const b = a.slice(-6) + fixture("_", "tail");
+  const c = fixture("cnry", "136", "next");
+  for (const secrets of [[a, b, c], [c, b, a]]) {
+    // a and b overlap by six characters; c touches b's end.
+    const out = redact(`x ${a}${b.slice(6)}${c} y`, secrets, false);
+    assertEquals(out, "x <redacted> y");
+  }
+});
+
+Deno.test("F7: a value with a quote or backslash printed plain, or printed twice, is removed each time", () => {
+  for (
+    const value of [fixture("cnry", '"136', "q"), fixture("cnry", "\\136", "b")]
+  ) {
+    assertEquals(
+      redact(`plain ${value} again ${value} end`, [value], false),
+      "plain <redacted> again <redacted> end",
+    );
+  }
+});
+
+Deno.test("F7: a value of 6 characters is removed, one of 5 is kept", () => {
+  assertEquals(redact("a q1w2e3 b", ["q1w2e3"], false), "a <redacted> b");
+  assertEquals(redact("a q1w2e b", ["q1w2e"], false), "a q1w2e b");
+});
+
+Deno.test("F8: a long line of name characters or spaces is redacted in linear time", () => {
+  // The unbounded pattern took about 8 s and 4 s on these.
+  for (const text of ["a-".repeat(40_000), `key${" ".repeat(100_000)}x`]) {
+    const at = performance.now();
+    redact(text, [], false);
+    const ms = performance.now() - at;
+    assert(ms < 1000, `${Math.round(ms)} ms on ${text.slice(0, 8)}…`);
+  }
+});

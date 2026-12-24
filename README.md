@@ -50,8 +50,9 @@ escapes, it is removed from the result like any other credential.
 
 This has limits. If you signed swamp in with `swamp auth login`, that sign-in
 is kept in a file in your home folder, and Claude Code keeps `HOME`, so a hook
-or MCP server could still read it. Part of a value, a value shorter than 6
-characters, or a key read from the file `SWAMP_API_KEY_FILE` names isn't
+or MCP server could still read it. Part of a value, another spelling of it
+(such as `\/` for `/`, or a `\u` escape), a value shorter than 6 characters,
+or a key read from the file `SWAMP_API_KEY_FILE` names isn't
 removed if Claude Code prints it. Version 2026.12.10.1 gave Claude Code the
 whole environment, swamp's secrets included; 2026.12.23.1 fixes that
 ([ADR 0001](docs/adr/0001-claude-never-gets-swamps-sign-in.md)).
