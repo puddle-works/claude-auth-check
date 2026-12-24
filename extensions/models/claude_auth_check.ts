@@ -164,10 +164,13 @@ const CREDENTIAL_SHAPES: RegExp[] = [
   // Anthropic, OpenAI-style and GitHub keys and tokens.
   /\bsk-[A-Za-z0-9_-]{8,}/g,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
-  // JSON Web Tokens.
-  /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g,
-  // Email addresses.
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  // JSON Web Tokens. The header is at most 1024 characters, so a long run of
+  // token characters holding many `eyJ` is read in linear time (F9).
+  /\beyJ[A-Za-z0-9_-]{5,1024}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g,
+  // Email addresses. The parts are bounded at the longest an address may
+  // have (64 before the @, 255 after), so a long run of address characters
+  // with no @ is read in linear time (F9).
+  /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}/g,
 ];
 
 /** Bearer and Basic credentials: the scheme stays, the value goes. */
@@ -175,11 +178,13 @@ const AUTH_SCHEME = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 
 /**
  * A name that says token, key, secret or password, then a value: the name
- * stays, the value goes. Each run around the name is at most 64 characters,
- * so a long line is read in linear time, not quadratic (F8).
+ * stays, the value goes. The match starts at the word itself, so whatever
+ * comes before it in the name may be any length (F10). After the word, the
+ * rest of the name and each run of spaces is at most 64 characters, so a long
+ * line is read in linear time, not quadratic (F8).
  */
 const NAMED_VALUE =
-  /\b([A-Za-z0-9_-]{0,64}(?:token|key|secret|passw(?:or)?d)[A-Za-z0-9_-]{0,64}\s{0,64}["']?\s{0,64}[:=]\s{0,64}["']?)[^\s"',;]+/gi;
+  /((?:token|key|secret|passw(?:or)?d)[A-Za-z0-9_-]{0,64}\s{0,64}["']?\s{0,64}[:=]\s{0,64}["']?)[^\s"',;]+/gi;
 
 /** Any long unbroken run of token characters. Not applied to paths. */
 const LONG_RUN = /[A-Za-z0-9_\-+/=.]{32,}/g;
@@ -207,12 +212,16 @@ export function redact(
   });
   const mark = new Uint8Array(text.length);
   for (const form of forms) {
+    // Each form marks only what it hasn't marked yet, so a value that
+    // overlaps itself still costs time linear in the text.
+    let upTo = 0;
     for (
       let at = text.indexOf(form);
       at >= 0;
       at = text.indexOf(form, at + 1)
     ) {
-      mark.fill(1, at, at + form.length);
+      mark.fill(1, Math.max(at, upTo), at + form.length);
+      upTo = at + form.length;
     }
   }
   const parts: string[] = [];

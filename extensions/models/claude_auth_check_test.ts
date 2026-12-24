@@ -890,12 +890,65 @@ Deno.test("F7: a value of 6 characters is removed, one of 5 is kept", () => {
   assertEquals(redact("a q1w2e b", ["q1w2e"], false), "a q1w2e b");
 });
 
-Deno.test("F8: a long line of name characters or spaces is redacted in linear time", () => {
-  // The unbounded pattern took about 8 s and 4 s on these.
-  for (const text of ["a-".repeat(40_000), `key${" ".repeat(100_000)}x`]) {
-    const at = performance.now();
-    redact(text, [], false);
-    const ms = performance.now() - at;
-    assert(ms < 1000, `${Math.round(ms)} ms on ${text.slice(0, 8)}…`);
+Deno.test("F8, F9: redact reads 64 KiB of any one shape in linear time", () => {
+  const n = 64 * 1024;
+  const fill = (s: string) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  // On deno 2.9.7 the unbounded email pattern took about 5 s on each of the
+  // first two, and the unbounded JWT header about 2.5 s on the third.
+  const lines = [
+    fill("a."),
+    fill("a-"),
+    fill("eyJ-"),
+    "a@" + fill("a-"),
+    `key${" ".repeat(n)}x`,
+    fill("token-"),
+  ];
+  for (const text of lines) {
+    for (const longRuns of [true, false]) {
+      const at = performance.now();
+      redact(text, [fixture("cnry", "136", "value")], longRuns);
+      const ms = performance.now() - at;
+      assert(ms < 1000, `${Math.round(ms)} ms on ${text.slice(0, 8)}…`);
+    }
   }
+});
+
+Deno.test("F12: a check whose claude prints 64 KiB of address characters ends promptly", async () => {
+  // 64,000 characters: under the 64 KiB cap, so the JSON still parses.
+  const flood = "a.".repeat(32_000);
+  const at = performance.now();
+  const { items } = await runWith(
+    {
+      // Not a version, so redact reads the whole line; and an unknown method.
+      version: { out: `${flood}\n` },
+      auth: { out: JSON.stringify({ loggedIn: true, authMethod: flood }) },
+    },
+    false,
+  );
+  const ms = performance.now() - at;
+  const recorded = JSON.stringify(items);
+  // The flood reached redact twice: its long run is gone, removed whole.
+  assertEquals(items[0].version, "<redacted>");
+  assertEquals(items[0].method, "<redacted>");
+  assertFalse(recorded.includes("a.".repeat(16)));
+  assert(ms < 3000, `${Math.round(ms)} ms`);
+});
+
+Deno.test("F10, F11: a named value is removed whatever the length of the name before the word", () => {
+  const cases: [string, string][] = [
+    ["MY_SERVICE_API_KEY=hunter2Zq", "MY_SERVICE_API_KEY=<redacted>"],
+    ["token_id: hunter2Zq", "token_id: <redacted>"],
+    // 64 characters after the word, the most it reads.
+    [`token${"x".repeat(64)}=hunter2Zq`, `token${"x".repeat(64)}=<redacted>`],
+    // 64 and 65 characters before it, with quotes and a space around the colon.
+    ...[64, 65].map((k): [string, string] => [
+      `{"${"a".repeat(k)}_token": "hunter2Zq"}`,
+      `{"${"a".repeat(k)}_token": "<redacted>"}`,
+    ]),
+  ];
+  for (const [text, want] of cases) assertEquals(redact(text, [], false), want);
+});
+
+Deno.test("F11: overlapping places of one value are removed as one stretch", () => {
+  assertEquals(redact("aaaaaaa", ["aaaaaa"], false), "<redacted>");
 });

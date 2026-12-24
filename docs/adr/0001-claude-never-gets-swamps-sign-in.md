@@ -41,9 +41,13 @@ because `claude` should get none of the secrets under any answer.
   removes from every recorded string, in case `claude` prints one. Every place a
   value appears, plain and as JSON writes it escaped (F3), is marked first and
   the marks are replaced once, so values that hold, overlap or touch one another
-  go as one stretch with no tail left (F5). The pattern for a named value such
-  as `token=` reads at most 64 characters around the name, so a long line takes
-  linear time (F8).
+  go as one stretch with no tail left (F5). All of `redact` takes time linear in
+  the text: each value marks only what it hasn't marked yet, and every pattern
+  reads at most a bounded stretch from each place it starts that it can't keep.
+  An email address is read as at most 64 characters before the `@` and 255 after
+  it (F9); a JSON Web Token's first part as at most 1024; a named value such as
+  `token=` from the word itself, then at most 64 characters of the rest of the
+  name and 64 of each run of spaces (F8, F10).
 - The tests use a stand-in `claude` that records the names of the variables it
   was started with, never their values, on a PATH whose only `claude` is the
   stand-in. Canary values only; nothing calls a provider.
@@ -60,6 +64,12 @@ because `claude` should get none of the secrets under any answer.
     another spelling of it (such as `\/` for `/`, or a `\u` escape), a value
     shorter than 6 characters, or a key read from the file `SWAMP_API_KEY_FILE`
     names can still reach the result if Claude Code prints it.
+  - The patterns' bounds leave some text: the part of an email address more than
+    64 characters before its `@`; a named value whose name runs on more than 64
+    characters after the word (`token_<65 characters>=value`); and a JSON Web
+    Token whose first part is longer than 1024 characters, unless the rule for
+    32 or more token characters removes it, which it does everywhere but in the
+    path.
 - The environment is read with `Deno.env.toObject()`, which needs permission to
   read every variable, as swamp's extension runner gives.
 - Other tokens in the environment that aren't swamp's sign-in, such as a
