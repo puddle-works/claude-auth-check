@@ -35,7 +35,8 @@ little of your plan or API credit.
 ### What Claude Code is given
 
 Claude Code is started with your environment as it is, minus swamp's sign-in
-secrets: `SWAMP_API_KEY`, `SWAMP_API_KEY_FILE` and `SWAMP_SIGNIN_TOKEN`. swamp
+secrets: `SWAMP_API_KEY`, `SWAMP_API_KEY_FILE`, `SWAMP_SIGNIN_TOKEN` and
+`SWAMP_NESTED_GATE_PASS` (a pass swamp sets for the extensions it runs). swamp
 runs this extension, so those may be set where it runs; Claude Code, and any
 hook or MCP server it starts, has no use for them and never gets them.
 
@@ -44,8 +45,14 @@ Everything Claude Code needs for its own sign-in is kept: `HOME`, `PATH`,
 other variable. swamp's folder settings (`SWAMP_CONFIG_DIR`, `SWAMP_HOME`,
 `XDG_CONFIG_HOME`) are kept too: they say where settings live, they aren't
 secrets, and `XDG_CONFIG_HOME` may be where Claude Code's own settings are. If
-Claude Code ever prints one of swamp's secret values, it is removed from the
-result like any other credential. Version 2026.12.10.1 gave Claude Code the
+Claude Code ever prints one of swamp's secret values whole, plain or with JSON
+escapes, it is removed from the result like any other credential.
+
+This has limits. If you signed swamp in with `swamp auth login`, that sign-in
+is kept in a file in your home folder, and Claude Code keeps `HOME`, so a hook
+or MCP server could still read it. Part of a value, a value shorter than 6
+characters, or a key read from the file `SWAMP_API_KEY_FILE` names isn't
+removed if Claude Code prints it. Version 2026.12.10.1 gave Claude Code the
 whole environment, swamp's secrets included; 2026.12.23.1 fixes that
 ([ADR 0001](docs/adr/0001-claude-never-gets-swamps-sign-in.md)).
 

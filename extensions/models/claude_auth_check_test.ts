@@ -695,6 +695,7 @@ Deno.test("CAC-FIX a: the swamp sign-in secrets and the folders it keeps are pin
     "SWAMP_API_KEY",
     "SWAMP_API_KEY_FILE",
     "SWAMP_SIGNIN_TOKEN",
+    "SWAMP_NESTED_GATE_PASS",
   ]);
   assertEquals([...SIGN_IN_FOLDERS], [
     "SWAMP_CONFIG_DIR",
@@ -816,4 +817,48 @@ Deno.test("existing instances upgrade to this version, with no settings changed"
   assertEquals(last.toVersion, model.version);
   const old = { kept: true };
   assertEquals(last.upgradeAttributes(old), { kept: true });
+});
+
+Deno.test("F3: redact hides a value that holds another whole, longest first, in either order", () => {
+  const short = fixture("cnry", "136", "short");
+  const long = `${short}${fixture("_", "tail")}`;
+  for (const secrets of [[short, long], [long, short]]) {
+    const out = redact(`a ${long} b ${short} c`, secrets, false);
+    assertEquals(out, "a <redacted> b <redacted> c");
+  }
+});
+
+Deno.test("F3: redact hides a value written with JSON escapes", () => {
+  const value = fixture("cnry", '"136', "\\", "q");
+  const escaped = JSON.stringify(value).slice(1, -1);
+  assert(escaped !== value);
+  const out = redact(`{"error":"bad ${escaped} here"}`, [value], false);
+  assertFalse(out.includes(escaped), out);
+  assertEquals(out, '{"error":"bad <redacted> here"}');
+});
+
+Deno.test("F4: with no environment given, run reads the real process environment and still strips swamp's secrets", async () => {
+  const fake = await fakeClaude({});
+  const names = [...SWAMP_SIGN_IN_SECRETS, "PATH", "CAC_FIX_KEPT"];
+  const saved = Object.fromEntries(names.map((k) => [k, Deno.env.get(k)]));
+  try {
+    for (const k of SWAMP_SIGN_IN_SECRETS) Deno.env.set(k, swampCanary(k));
+    Deno.env.set("CAC_FIX_KEPT", "kept");
+    Deno.env.set("PATH", `${fake.bin}:/usr/bin:/bin`);
+    const items = await run({ live: true }, {});
+    assertEquals(items.length, 1);
+    for (const call of [0, 1, 2]) {
+      const got = await envNames(fake.dir, call);
+      for (const k of SWAMP_SIGN_IN_SECRETS) {
+        assertFalse(got.includes(k), `${call} ${k}`);
+      }
+      assert(got.includes("CAC_FIX_KEPT"), `${call} kept`);
+      assert(got.includes("PATH"), `${call} PATH`);
+    }
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
 });

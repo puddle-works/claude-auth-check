@@ -56,11 +56,15 @@ export const CREDENTIAL_VARIABLES = [
  * swamp's sign-in secrets: never given to claude, and removed from every
  * recorded string if claude prints one. This covers every answer to Y133
  * (SIGNIN-VARS): `SWAMP_API_KEY_FILE` holds the path of a key file.
+ * `SWAMP_NESTED_GATE_PASS` is the signed pass swamp sets for the extensions it
+ * runs; it holds no key, but with it a claude hook or MCP server could run
+ * swamp without signing in while the check runs (F1).
  */
 export const SWAMP_SIGN_IN_SECRETS: readonly string[] = [
   "SWAMP_API_KEY",
   "SWAMP_API_KEY_FILE",
   "SWAMP_SIGNIN_TOKEN",
+  "SWAMP_NESTED_GATE_PASS",
 ];
 
 /**
@@ -178,7 +182,8 @@ const LONG_RUN = /[A-Za-z0-9_\-+/=.]{32,}/g;
 
 /**
  * Remove whatever looks like a credential from text: the exact values given
- * (the credential variables' values), known key and token shapes, the value
+ * (the credential variables' and swamp's secrets' values, 6 characters or
+ * more, longest first, each plain and JSON-escaped), known key and token shapes, the value
  * of a Bearer or Basic header or after a name like token or key, email
  * addresses and, unless `longRuns` is false, any run of 32 or more token
  * characters.
@@ -189,9 +194,13 @@ export function redact(
   longRuns = true,
 ): string {
   let out = text;
-  for (const secret of secrets) {
-    if (secret.length >= 6) out = out.split(secret).join(REDACTED);
-  }
+  // Longest first, so a value that holds another is removed whole; each also
+  // as JSON writes it, escaped (F3).
+  const forms = secrets.filter((s) => s.length >= 6).flatMap((s) => {
+    const escaped = JSON.stringify(s).slice(1, -1);
+    return escaped === s ? [s] : [s, escaped];
+  }).sort((a, b) => b.length - a.length);
+  for (const form of forms) out = out.split(form).join(REDACTED);
   for (const shape of CREDENTIAL_SHAPES) out = out.replace(shape, REDACTED);
   out = out.replace(AUTH_SCHEME, `$1 ${REDACTED}`);
   out = out.replace(NAMED_VALUE, `$1${REDACTED}`);
