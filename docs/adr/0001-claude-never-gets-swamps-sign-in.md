@@ -71,9 +71,9 @@ because `claude` should get none of the secrets under any answer.
     shorter than 6 characters, or a key read from the file `SWAMP_API_KEY_FILE`
     names can still reach the result if Claude Code prints it.
   - The patterns' bounds leave some text: the part of an email address more than
-    64 characters before its `@`, and the whole of an address where no dot
-    within 255 characters after the `@` is followed by two letters; a named
-    value whose name runs on more than 64 characters after the word
+    64 characters before its `@`, and the whole of an address where no dot with
+    at most 255 characters between it and the `@` is followed by two letters; a
+    named value whose name runs on more than 64 characters after the word
     (`token_<65 characters>=value`); and a JSON Web Token with more than 1024
     characters between `eyJ` and its first dot, unless the rule for 32 or more
     token characters removes it, which it does everywhere but in the path.
