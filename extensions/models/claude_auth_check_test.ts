@@ -967,7 +967,8 @@ Deno.test("F14: each pattern's bound is exact, with the long-run rule off", () =
   assertEquals(r(`x eyJ${a(1024)}.bbbbb.ccccc y`), "x <redacted> y");
   const jwt = `x eyJ${a(1025)}.bbbbb.ccccc y`;
   assertEquals(r(jwt), jwt);
-  // Named value: at most 64 spaces in a run, before or after the separator.
+  // Named value: spaces are read as 64 on each side of an optional quote
+  // before the separator (128 with no quote), and 64 after it.
   for (const k of [64, 65]) {
     const sp = " ".repeat(k);
     const after = `token=${sp}hunter2Zq`;

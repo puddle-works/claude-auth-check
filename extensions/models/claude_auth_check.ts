@@ -182,8 +182,9 @@ const AUTH_SCHEME = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
  * A name that says token, key, secret or password, then a value: the name
  * stays, the value goes. The match starts at the word itself, so whatever
  * comes before it in the name may be any length (F10). After the word, the
- * rest of the name and each run of spaces is at most 64 characters, so a long
- * line is read in linear time, not quadratic (F8).
+ * rest of the name is at most 64 characters, and spaces are read as 64 on
+ * each side of an optional quote before the separator (128 with no quote),
+ * and 64 after it, so a long line is read in linear time, not quadratic (F8).
  */
 const NAMED_VALUE =
   /((?:token|key|secret|passw(?:or)?d)[A-Za-z0-9_-]{0,64}\s{0,64}["']?\s{0,64}[:=]\s{0,64}["']?)[^\s"',;]+/gi;

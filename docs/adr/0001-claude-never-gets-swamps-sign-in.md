@@ -47,11 +47,13 @@ because `claude` should get none of the secrets under any answer.
   pathological credential, and `run` caps each output at 64 KiB (F13). Each
   value marks only what it hasn't marked yet. The patterns are linear because
   each bounds the runs it may have to give back: an email address is read as at
-  most 64 characters before the `@` and 255 after it (F9); a JSON Web Token as
-  `eyJ` and at most 1024 more characters before its first dot, while its second
-  and third parts are unbounded runs that end at the first character they can't
-  take; a named value such as `token=` from the word itself, then at most 64
-  characters of the rest of the name and 64 of each run of spaces (F8, F10).
+  most 64 characters before the `@`, and 255 after it up to the dot before its
+  last label, which is unbounded (F9); a JSON Web Token as `eyJ` and at most
+  1024 more characters before its first dot, while its second and third parts
+  are unbounded runs that end at the first character they can't take; a named
+  value such as `token=` from the word itself, then at most 64 characters of the
+  rest of the name, and spaces as 64 on each side of an optional quote before
+  the separator (128 with no quote), and 64 after it (F8, F10).
 - The tests use a stand-in `claude` that records the names of the variables it
   was started with, never their values, on a PATH whose only `claude` is the
   stand-in. Canary values only; nothing calls a provider.
@@ -69,12 +71,12 @@ because `claude` should get none of the secrets under any answer.
     shorter than 6 characters, or a key read from the file `SWAMP_API_KEY_FILE`
     names can still reach the result if Claude Code prints it.
   - The patterns' bounds leave some text: the part of an email address more than
-    64 characters before its `@`, and the whole of one with more than 255
-    characters between the `@` and the last dot; a named value whose name runs
-    on more than 64 characters after the word (`token_<65 characters>=value`);
-    and a JSON Web Token with more than 1024 characters between `eyJ` and its
-    first dot, unless the rule for 32 or more token characters removes it, which
-    it does everywhere but in the path.
+    64 characters before its `@`, and the whole of an address where no dot
+    within 255 characters after the `@` is followed by two letters; a named
+    value whose name runs on more than 64 characters after the word
+    (`token_<65 characters>=value`); and a JSON Web Token with more than 1024
+    characters between `eyJ` and its first dot, unless the rule for 32 or more
+    token characters removes it, which it does everywhere but in the path.
 - The environment is read with `Deno.env.toObject()`, which needs permission to
   read every variable, as swamp's extension runner gives.
 - Other tokens in the environment that aren't swamp's sign-in, such as a
