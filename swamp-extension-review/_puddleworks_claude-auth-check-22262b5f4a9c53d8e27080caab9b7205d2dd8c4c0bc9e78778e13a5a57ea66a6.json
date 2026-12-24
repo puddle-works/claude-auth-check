@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/claude-auth-check",
+  "version": "2026.12.23.1",
+  "reviewedAt": "2026-12-24T00:00:00Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Bounded follow-up bf5144b..5915a9d (F15-F16 fix; one commit on bf5144b7478d31bd53d8cf2f312fce2426ef0972; ADR 0001 and comment lines in claude_auth_check.ts and claude_auth_check_test.ts only; CONVERGE: edited lines and hash only). No code changed: both .ts files are identical to bf5144b after a string-aware comment strip, and every changed line is a // or JSDoc comment line. git-history-secrets 2026.12.17.2 (published) on a fresh clone of 5915a9d: 17 commits read, not shallow, not partial, one finding only: github-token, claude_auth_check_test.ts:345, commit bdb2dcd, inLatestCommit false, fingerprint b3e709d09236edd7, the held fake token. Output 8ac78aff-c027-4bce-89ee-f8e079a48e02. Earlier note: Bounded follow-up 204d764..bf5144b (one commit: ADR 0001, comment lines in claude_auth_check.ts, one new test). No code line changed: every changed line in claude_auth_check.ts is a // comment. Carried forward from the 204d764 review (pass): redact, the patterns and claudeEnv are byte-identical in code. The F8-F12 probes, the 200,000-input differentials and the canary probes P1/P2 (0 sign-in names or canaries reach claude) still apply because no code changed."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: unchanged by the delta; the model logs nothing, and only the redacted item and fixed words are recorded."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: unchanged by the delta (comments only)."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Bounded follow-up bf5144b..5915a9d (F15-F16 fix; one commit on bf5144b7478d31bd53d8cf2f312fce2426ef0972; ADR 0001 and comment lines in claude_auth_check.ts and claude_auth_check_test.ts only; CONVERGE: edited lines and hash only). Suite run once per version in the no-network jail with the deno task's flags (--allow-read --allow-write --allow-run --allow-env extensions/models/): 53/53 on deno 2.9.7 (the ci.yml pin) and 53/53 on 2.9.9. (A first 2.9.7 attempt did not start: its npm cache was filled by 2.9.9 only, so module loading failed before any test ran; after a 2.9.7 deno cache outside the jail, the one real 2.9.7 run passed.) Mutants not rerun (no code change). Only the F14 test's comment changed. Earlier note: Bounded follow-up 204d764..bf5144b (one commit: ADR 0001, comment lines in claude_auth_check.ts, one new test). No code line changed: every changed line in claude_auth_check.ts is a // comment. Prior F14 (low) is fixed. The new test 'F14: each pattern's bound is exact, with the long-run rule off' (claude_auth_check_test.ts:956-978) checks both sides of each bound: email local part 64/65 (65 keeps one leading 'a', as the regex has no anchor), domain 255/256, JWT eyJ+1024/1025, and 64/65 spaces before a quote and after the separator. Suite with the deno task's flags in a no-network jail: 53/53 on deno 2.9.7 (the ci.yml pin) and 53/53 on 2.9.9; .claude/ 2/2; deno check and lint clean; fmt --check flags 6 files, none in the delta. Reviewer mutants on 2.9.7: 47 of 51 caught. Every bound moved by one is caught by the new test: S3 (local 63), B1 (local 65), B2 (domain 254), B3 (domain 256), S7 and B11 (header 1023), B4 (header 1025), B5/B6 (space run before the quote 63/65), B7/B8 (space run after the separator 63/65), as are S4, S5, S6 and S10, which survived at 204d764. Survivors: S12 and S14 are behaviour-equivalent (upTo dropped), as before. Note, not an issue: B9/B10 (the space run between the optional quote and the separator at 63/65) survive, because the test only reaches the runs before the quote and after the separator; the builder's claim names 'spaces 64/65' without saying which run. The stand-in store refuses `latest` (claude_auth_check_test.ts:60-61); M9 is caught."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: unchanged by the delta."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: no API change in the delta."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Bounded follow-up 204d764..bf5144b (one commit: ADR 0001, comment lines in claude_auth_check.ts, one new test). No code line changed: every changed line in claude_auth_check.ts is a // comment. Prior F13 (low) is fixed by wording. claude_auth_check.ts:217-219 and ADR 0001:44-47 now say redact is linear in the text for a value that doesn't overlap itself and up to text x value for one that does, and that run caps each output at 64 KiB (MAX_OUTPUT = 64 * 1024, claude_auth_check.ts:253). Measured on 2.9.7, values with no border scale linearly: b+a*32767, a*32767+b, b+a*1023, c+a*16383+b+a*16383 against blocks of a*16383+b, and a*250+b+a*32517+c took about 22-33 ms at 64 KiB and 340-680 ms at 1 MiB, and indexOf alone for a*16383+b+a*16383+c took 0.3 ms at 64 KiB and 4.9 ms at 1 MiB. A bordered value (a*16383+b+a*16384, which never occurs in a*n) took 384 ms, 2.7 s and 12.1 s at 64 KiB, 256 KiB and 1 MiB, within the stated text x value. The marking claim holds: fill starts at max(at, upTo), so each text position is filled at most once per form. The JWT comment (:167-170) is exact: eyJ plus 5..1024 characters before the first dot, and the second and third parts are greedy runs whose class excludes the next required character, so they never backtrack."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "issue",
+      "note": "Bounded follow-up bf5144b..5915a9d (F15-F16 fix; one commit on bf5144b7478d31bd53d8cf2f312fce2426ef0972; ADR 0001 and comment lines in claude_auth_check.ts and claude_auth_check_test.ts only; CONVERGE: edited lines and hash only). F16 is resolved: ADR 0001:55-56, the NAMED_VALUE comment (claude_auth_check.ts:185-187) and the F14 test comment (claude_auth_check_test.ts:970-971) all say spaces are read as 64 on each side of an optional quote before the separator (128 with no quote), and 64 after it. Probes on 2.9.7 (longRuns off): no quote 64/65/128 masked, 129 left; quote 64 masked and 65 left on each side; after the separator 64 masked, 65 left. True. ADR 0001:49-51 now says an address is read as at most 64 before the @ and 255 after it up to the dot before its last label, which is unbounded: true against /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\\.[A-Za-z]{2,}/. F15's substance is fixed: the multi-label and early-dot cases (u@ + (b*60+'.')*5 + com and u@a. + b*300 + .com, both '<redacted>.com') are no longer contradicted. New F17 (low, docs-false, safe direction), ADR 0001:74-75: 'the whole of an address where no dot within 255 characters after the `@` is followed by two letters' is off by one. The regex allows 255 characters between the @ and the dot, so the dot may be the 256th character after the @: u@ + b*255 + .com is redacted (probe E-dot-at-256, and test claude_auth_check_test.ts:962 asserts it), though no dot within 255 characters after the @ is followed by two letters. u@ + b*256 + .com is left. This wording was the previous review's own suggested fix, which was off by one against that review's analysis ('within the first 256 characters'). Smallest fix: 'within 256 characters after the `@`', or 'where no dot with at most 255 characters between it and the `@` is followed by two letters'. Note: the unchanged email comment claude_auth_check.ts:172-174 still says '255 after' without the unbounded last label; not edited, note only. README, manifest and spec unchanged."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: unchanged by the delta; no settings, RunArgsSchema unchanged."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: one resource `result`, lifetime infinite, garbageCollection 20; unchanged."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: read-only check that creates nothing outside swamp's data."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: unchanged by the delta."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Bounded follow-up bf5144b..5915a9d (F15-F16 fix; one commit on bf5144b7478d31bd53d8cf2f312fce2426ef0972; ADR 0001 and comment lines in claude_auth_check.ts and claude_auth_check_test.ts only; CONVERGE: edited lines and hash only). Unchanged: the only writeResource name is the literal 'result' (claude_auth_check.ts:560); the stand-in store (claude_auth_check_test.ts:59-61) still refuses `latest`. Earlier note: Carried forward: the workflows, recipe and manifest are unchanged by the delta; the 94076bc real-loader result stands and was not rerun."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward and rechecked: the only writeResource name is the literal 'result' (claude_auth_check.ts:559), no createFileWriter, no computed fallback. The stand-in store refuses `latest` (claude_auth_check_test.ts:60-61); M9 is caught."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Carried from rev136-bf5144b (untouched by bf5144b..5915a9d): Carried forward: version 2026.12.23.1, unpublished; the no-op upgrade entry is unchanged; M7 caught."
+    }
+  ]
+}
