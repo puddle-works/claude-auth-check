@@ -164,8 +164,10 @@ const CREDENTIAL_SHAPES: RegExp[] = [
   // Anthropic, OpenAI-style and GitHub keys and tokens.
   /\bsk-[A-Za-z0-9_-]{8,}/g,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
-  // JSON Web Tokens. The header is at most 1024 characters, so a long run of
-  // token characters holding many `eyJ` is read in linear time (F9).
+  // JSON Web Tokens. The first part is `eyJ` and at most 1024 more
+  // characters, so a long run of token characters holding many `eyJ` is read
+  // in linear time (F9). The other two parts are unbounded but still linear:
+  // each ends at the first character it can't take.
   /\beyJ[A-Za-z0-9_-]{5,1024}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g,
   // Email addresses. The parts are bounded at the longest an address may
   // have (64 before the @, 255 after), so a long run of address characters
@@ -212,8 +214,9 @@ export function redact(
   });
   const mark = new Uint8Array(text.length);
   for (const form of forms) {
-    // Each form marks only what it hasn't marked yet, so a value that
-    // overlaps itself still costs time linear in the text.
+    // Each form marks only what it hasn't marked yet, so marking is linear
+    // in the text. Finding the places is too for a value that doesn't overlap
+    // itself; one that does can take up to text × value (F13).
     let upTo = 0;
     for (
       let at = text.indexOf(form);

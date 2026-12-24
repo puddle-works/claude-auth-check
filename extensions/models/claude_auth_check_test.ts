@@ -952,3 +952,27 @@ Deno.test("F10, F11: a named value is removed whatever the length of the name be
 Deno.test("F11: overlapping places of one value are removed as one stretch", () => {
   assertEquals(redact("aaaaaaa", ["aaaaaa"], false), "<redacted>");
 });
+
+Deno.test("F14: each pattern's bound is exact, with the long-run rule off", () => {
+  const r = (t: string) => redact(t, [], false);
+  const a = (k: number) => "a".repeat(k);
+  // Email: at most 64 before the @; a longer local part keeps its head.
+  assertEquals(r(`x ${a(64)}@example.com y`), "x <redacted> y");
+  assertEquals(r(`x ${a(65)}@example.com y`), "x a<redacted> y");
+  // Email: at most 255 before the last dot after the @.
+  assertEquals(r(`x u@${"b".repeat(255)}.com y`), "x <redacted> y");
+  const far = `x u@${"b".repeat(256)}.com y`;
+  assertEquals(r(far), far);
+  // JWT: eyJ and at most 1024 more before the first dot.
+  assertEquals(r(`x eyJ${a(1024)}.bbbbb.ccccc y`), "x <redacted> y");
+  const jwt = `x eyJ${a(1025)}.bbbbb.ccccc y`;
+  assertEquals(r(jwt), jwt);
+  // Named value: at most 64 spaces in a run, before or after the separator.
+  for (const k of [64, 65]) {
+    const sp = " ".repeat(k);
+    const after = `token=${sp}hunter2Zq`;
+    assertEquals(r(after), k === 64 ? `token=${sp}<redacted>` : after);
+    const before = `token${sp}": "hunter2Zq"`;
+    assertEquals(r(before), k === 64 ? `token${sp}": "<redacted>"` : before);
+  }
+});
